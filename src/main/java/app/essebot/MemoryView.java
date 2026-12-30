@@ -38,7 +38,7 @@ final class MemoryView {
         returnScroll = -1;
         a.tabPage("记忆", "MEMORY");
         a.text("你的长期记忆：越用越懂你。所有内容只保存在这台手机上，可随时查看与修改。").setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-        a.muted("聊天后自动整理；事实太多时会自动合并过期记忆。");
+        a.muted("一般事实 14 天、重要事实 30 天未被注入或更新会自动折叠进摘要；近似事实自动合并，核心事实保留。");
         a.put(spacer(4), 0);
 
         List<MemoryStore.Fact> facts = MemoryStore.facts(a);
@@ -67,6 +67,9 @@ final class MemoryView {
         tools.addView(space(8));
         tools.addView(chip("重新生成画像", false, this::compile));
         a.put(tools, 10);
+        LinearLayout logRow = row();
+        logRow.addView(chip("记忆日志 · " + MemoryStore.logs(a).size(), false, this::showLogs));
+        a.put(logRow, 8);
         a.muted("整理与画像会调用一次模型（" + ModelClient.modelName(a) + "）。");
         a.put(spacer(2), 0);
         if (!ModelClient.configured(a)) {
@@ -349,6 +352,51 @@ final class MemoryView {
             render();
         });
         a.link("取消", this::render);
+    }
+
+    private void showLogs() {
+        returnScroll = a.scrollY();
+        a.page("记忆日志", "MEMORY");
+        a.text("每次新增、更新、合并、忽略或折叠都会在这里留下原因，最新在最前。").setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+        a.muted("只保存在本机；最多保留最近 " + MemoryStore.MAX_LOGS + " 条。");
+        List<MemoryStore.LogEntry> logs = MemoryStore.logs(a);
+        if (logs.isEmpty()) {
+            a.muted("还没有操作日志。聊几句、手动调整记忆或等待自动维护后，这里会出现记录。");
+        } else {
+            for (MemoryStore.LogEntry e : logs) logCard(e);
+            a.link("清空日志", () -> a.confirm("清空记忆日志？", "只清空日志，不会删除事实、摘要和画像。", () -> {
+                MemoryStore.clearLogs(a);
+                a.toast("日志已清空");
+                showLogs();
+            }));
+        }
+        a.link("返回记忆", this::render);
+    }
+
+    private void logCard(MemoryStore.LogEntry e) {
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(a.bg(a.PAPER, a.INK, 1, 10));
+        int p = a.dp(12);
+        card.setPadding(p, a.dp(10), p, a.dp(10));
+        TextView meta = a.type(e.action + " · " + fmt(e.at), 12, true);
+        meta.setTextColor(a.BLUE);
+        card.addView(meta);
+        if (e.text != null && !e.text.isEmpty()) {
+            TextView body = a.type(e.text, 14, true);
+            body.setTextColor(a.INK);
+            body.setLineSpacing(a.dp(2), 1f);
+            body.setTextIsSelectable(true);
+            body.setPadding(0, a.dp(5), 0, a.dp(2));
+            card.addView(body);
+        }
+        if (e.detail != null && !e.detail.isEmpty()) {
+            TextView detail = a.type(e.detail, 12, false);
+            detail.setTextColor(a.INK);
+            detail.setLineSpacing(a.dp(2), 1f);
+            card.addView(detail);
+        }
+        a.put(card, 8);
     }
 
     private void editProfile() {

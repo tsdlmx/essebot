@@ -80,7 +80,8 @@ final class MemoryEngine {
                 + "{\"summary\":\"150字以内的滚动摘要（结合旧摘要与最近对话，概括用户近况与当前话题）\","
                 + "\"facts\":[{\"text\":\"事实\",\"importance\":0,\"kind\":\"其他\"}]}。"
                 + "importance：0=一般，1=重要，2=核心（身份、长期偏好、重要关系、长期目标）。"
-                + "kind 取：偏好、习惯、关系、计划、身份、其他。facts 没有就输出 []，最多 4 条。";
+                + "kind 取：偏好、习惯、关系、计划、身份、其他。facts 没有就输出 []，最多 4 条。"
+                + "如果旧摘要中有以「旧事：」开头的已折叠记忆，不要丢弃；可合并压缩后保留在新的 summary 里。";
         String user = "已有事实：\n" + (known.length() == 0 ? "（无）\n" : known.toString())
                 + "旧摘要：" + (oldSummary == null || oldSummary.isEmpty() ? "（无）" : oldSummary)
                 + "\n最近对话：\n" + convo;
@@ -101,6 +102,8 @@ final class MemoryEngine {
                 error = "模型没有返回可解析的记忆 JSON。";
             } else {
                 MemoryStore.merge(app, ex);
+                // Local maintenance: approximate merge and stale-fact folding, with logs.
+                MemoryStore.maintain(app);
             }
         } catch (Exception e) {
             ok = false;
