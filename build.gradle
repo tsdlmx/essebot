@@ -1,0 +1,23 @@
+plugins {
+    id 'com.android.application' version '8.5.0'
+    id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+}
+android {
+    namespace 'app.essebot'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.essebot'
+        minSdk 26
+        targetSdk 34
+        versionCode 3
+        versionName '0.3.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
